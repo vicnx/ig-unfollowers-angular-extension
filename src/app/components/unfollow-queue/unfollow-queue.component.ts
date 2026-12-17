@@ -32,6 +32,12 @@ export class UnfollowQueueComponent {
    * Finaliza la cola y regresa a la vista de auditoría limpiando las cuentas seleccionadas.
    */
   returnToScan(): void {
+    const completed = new Set(this.scanner.unfollowLog()
+      .filter(entry => entry.unfollowedSuccessfully)
+      .map(entry => entry.user.id));
+    this.scanner.allResults.update(users => users.filter(user => !completed.has(user.id)));
+    this.scanner.isPaused.set(false);
+    this.scanner.percentage.set(100);
     this.scanner.status.set('scanning');
     this.scanner.clearSelection();
   }

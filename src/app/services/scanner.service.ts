@@ -56,7 +56,10 @@ export class ScannerService {
   // Computed Signals
   readonly isScanning = computed(() => this.status() === 'scanning');
   readonly isUnfollowing = computed(() => this.status() === 'unfollowing');
-  readonly isActiveProcess = computed(() => (this.isScanning() || this.isUnfollowing()) && this.percentage() < 100);
+  readonly unfollowStopped = computed(() => this.isUnfollowing() && this.unfollowLog()[0]?.unfollowedSuccessfully === false);
+  readonly isActiveProcess = computed(() => this.isUnfollowing()
+    ? !this.unfollowStopped() && this.unfollowLog().length < this.selectedUsers().length
+    : this.isScanning() && this.percentage() < 100);
 
   readonly displayedUsers = computed(() => {
     const results = this.allResults();
@@ -531,6 +534,7 @@ export class ScannerService {
         };
         this.unfollowLog.update((log) => [entry, ...log]);
         this.percentage.set(progress);
+        break;
       }
 
       // If last user, finish
@@ -553,7 +557,11 @@ export class ScannerService {
 
     clearInterval(etaTicker);
     this.unfollowEta.set(0);
-    this.showToast(`Proceso de unfollow completado.`, 'success');
+    if (this.unfollowStopped()) {
+      this.showToast('Proceso detenido. Comprueba el perfil antes de volver a intentarlo.', 'error');
+    } else {
+      this.showToast('Proceso de unfollow completado.', 'success');
+    }
   }
 
   // Update Settings

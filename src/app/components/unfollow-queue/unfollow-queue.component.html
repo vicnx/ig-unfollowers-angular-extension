@@ -7,7 +7,7 @@
     </div>
 
     <!-- Botón para regresar a la vista de auditoría una vez finalizado -->
-    @if (scanner.unfollowLog().length === scanner.selectedUsers().length) {
+    @if (!scanner.isActiveProcess()) {
       <button
         class="ig-btn-primary done-btn"
         (click)="returnToScan()"

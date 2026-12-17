@@ -18,7 +18,7 @@ export class InstagramApiService {
   constructor() {
     if (typeof window !== 'undefined') {
       window.addEventListener('message', (event) => {
-        if (event.data && event.data.type === 'IU_API_RESPONSE') {
+        if (event.source === window.parent && event.origin === 'https://' + INSTAGRAM_HOSTNAME && event.data?.type === 'IU_API_RESPONSE') {
           const handler = this.pendingRequests.get(event.data.requestId);
           if (handler) {
             this.pendingRequests.delete(event.data.requestId);
@@ -132,31 +132,13 @@ export class InstagramApiService {
       return true;
     }
 
-    if (typeof window !== 'undefined' && window.parent !== window) {
-      try {
-        const result = await this.sendParentRequest('IU_UNFOLLOW_USER', { userId });
-        return result.success;
-      } catch (err) {
-        console.warn('Parent delegation failed for unfollow, trying direct:', err);
-      }
+    if (typeof window === 'undefined' || window.parent === window) {
+      throw new Error('Abre la extensión desde Instagram.');
     }
-
-    const session = await this.getSessionInfo();
-    if (!session.csrfToken) {
-      throw new Error('No se encontró el token de seguridad (csrftoken).');
-    }
-
-    const url = `https://${INSTAGRAM_HOSTNAME}/web/friendships/${userId}/unfollow/`;
-    const response = await fetch(url, {
-      method: 'POST',
-      credentials: 'same-origin',
-      headers: {
-        'content-type': 'application/x-www-form-urlencoded',
-        'x-csrftoken': session.csrfToken,
-      },
-    });
-
-    return response.ok;
+    // A timeout can occur after Instagram applied the change. Never replay a POST.
+    const result = await this.sendParentRequest('IU_UNFOLLOW_USER', { userId });
+    if (result?.success !== true) throw new Error('Instagram no confirmó la baja.');
+    return true;
   }
 
   private sendParentRequest(action: string, payload: any): Promise<any> {

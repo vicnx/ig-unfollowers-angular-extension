@@ -29,6 +29,8 @@ export class ScannerControlsComponent {
       return this.scanner.isPaused() ? 'Escaneo pausado' : 'Escaneando cuentas...';
     }
     if (status === 'unfollowing') {
+      if (this.scanner.unfollowStopped()) return 'Proceso detenido';
+      if (!this.scanner.isActiveProcess()) return 'Proceso completado';
       return this.scanner.isPaused() ? 'Unfollow pausado' : 'Dejando de seguir...';
     }
     return 'Auditoría finalizada';
